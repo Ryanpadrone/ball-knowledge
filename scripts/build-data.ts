@@ -17,7 +17,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { normalizeName } from '../src/data/normalize.ts'
 import type { College, League, NflData, Player, Team } from '../src/data/types.ts'
-import { looseCollegeKey, mergeCollegeVariants, parseColleges } from './lib/colleges.ts'
+import { COLLEGE_EXTRA_ALIASES, looseCollegeKey, mergeCollegeVariants, parseColleges } from './lib/colleges.ts'
 import { parseCSV } from './lib/csv.ts'
 import { fetchCSV } from './lib/download.ts'
 import { resolveTeam, teamAliases, teamNickname } from './lib/teams.ts'
@@ -331,7 +331,7 @@ async function main() {
   const colleges: College[] = collegeNames.map((name) => ({
     name,
     // Several spellings can normalize alike ("Carson Newman" / "Carson-Newman"); keep one.
-    aliases: [...new Map([...collegeAliasSets.get(name)!].sort().map((a) => [normalizeName(a), a])).values()],
+    aliases: [...new Map([...collegeAliasSets.get(name)!, ...(COLLEGE_EXTRA_ALIASES[name] ?? [])].filter((a) => normalizeName(a) !== normalizeName(name)).sort().map((a) => [normalizeName(a), a])).values()],
   }))
 
   const players: Player[] = []

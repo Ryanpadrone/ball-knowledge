@@ -187,9 +187,29 @@ const NICKNAME_OVERRIDES: Record<string, string | null> = {
   'St. Louis All-Stars': 'All-Stars',
   'Washington Football Team': 'Football Team',
 }
+// Extra names fans use, including common short forms ("Bucs", "Niners").
 const EXTRA_ALIASES: Record<string, string[]> = {
   'Card-Pitt': ['Carpets'],
   'Phil-Pitt Combine': ['Steagles', 'Phil-Pitt Eagles-Steelers'],
+  'Tampa Bay Buccaneers': ['Bucs'],
+  'San Francisco 49ers': ['Niners', 'Forty Niners'],
+  'New England Patriots': ['Pats'],
+  'Boston Patriots': ['Pats'],
+  'Jacksonville Jaguars': ['Jags'],
+  'Miami Dolphins': ['Fins', 'Phins'],
+  'Arizona Cardinals': ['Cards'],
+  'Phoenix Cardinals': ['Cards'],
+  'St. Louis Cardinals': ['Cards'],
+  'Chicago Cardinals': ['Cards'],
+  'Los Angeles Chargers': ['Bolts'],
+  'San Diego Chargers': ['Bolts'],
+  'New York Giants': ['G-Men'],
+  'Green Bay Packers': ['Pack'],
+  'Minnesota Vikings': ['Vikes'],
+  'Seattle Seahawks': ['Hawks'],
+  'Philadelphia Eagles': ['Birds'],
+  'Kansas City Chiefs': ['KC'],
+  'Washington Football Team': ['WFT'],
 }
 
 export interface ResolvedTeam {

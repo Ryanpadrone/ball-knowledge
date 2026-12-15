@@ -84,6 +84,31 @@ const CANONICAL: Record<string, string> = {
   'northwestern college ia': 'Northwestern (IA)',
 }
 
+// Short forms fans use that may not appear in the data: canonical name → aliases.
+export const COLLEGE_EXTRA_ALIASES: Record<string, string[]> = {
+  Pittsburgh: ['Pitt'],
+  Alabama: ['Bama'],
+  California: ['Cal', 'Cal Berkeley'],
+  Virginia: ['UVA'],
+  'North Carolina': ['UNC'],
+  'Florida State': ['FSU'],
+  'Florida International': ['FIU'],
+  'Florida Atlantic': ['FAU'],
+  'Southern Mississippi': ['Southern Miss'],
+  'Ole Miss': ['Mississippi'],
+  'Miami (FL)': ['Miami', 'Miami Florida'],
+  'Miami (OH)': ['Miami Ohio'],
+  'NC State': ['North Carolina State'],
+  LSU: ['Louisiana State'],
+  USC: ['Southern California', 'Southern Cal'],
+  UCF: ['Central Florida'],
+  BYU: ['Brigham Young'],
+  TCU: ['Texas Christian'],
+  SMU: ['Southern Methodist'],
+  UConn: ['Connecticut'],
+  UMass: ['Massachusetts'],
+}
+
 // AP-style and other state abbreviations → postal codes.
 const STATES: Record<string, string> = {
   ala: 'AL', al: 'AL', ariz: 'AZ', az: 'AZ', ark: 'AR', ar: 'AR', calif: 'CA', cal: 'CA', ca: 'CA',

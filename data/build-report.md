@@ -1,6 +1,6 @@
 # Data build report
 
-Generated 2026-12-15T15:39:01.208Z by `npm run build-data`. Source: nflverse-data releases.
+Generated 2026-12-15T16:14:25.552Z by `npm run build-data`. Source: nflverse-data releases.
 
 ## Loaded
 - Season rosters: 1920–2026 (107 files, 142,787 rows)
