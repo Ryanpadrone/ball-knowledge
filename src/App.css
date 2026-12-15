@@ -234,3 +234,28 @@
 .chain-start {
   color: var(--muted);
 }
+
+.did-you-mean {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--warning);
+  background: var(--surface);
+  line-height: 2;
+}
+
+.suggestion {
+  padding: 2px 10px;
+  margin-left: 4px;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.suggestion:hover,
+.suggestion:focus-visible {
+  border-color: var(--accent);
+}

@@ -1,6 +1,7 @@
 import type { NflData } from '../data/types.ts'
 import { normalizeName } from '../data/normalize.ts'
 import { isLinked, nextKinds, nodeKey, type Kind, type Node } from './graph.ts'
+import { buildSuggestionIndex, type SuggestionIndex } from './suggest.ts'
 
 // Turns typed text into a chain link, following the rules in CLAUDE.md:
 // forgiving name matching, last names only when unambiguous within the
@@ -15,6 +16,8 @@ export interface GameIndex {
   playersByLastName: Map<string, number[]>
   teamsByName: Map<string, number[]>
   collegesByName: Map<string, number[]>
+  /** Names to suggest for typos ("did you mean …?"). */
+  suggestions: SuggestionIndex
 }
 
 export type InvalidReason =
@@ -55,6 +58,7 @@ export function buildIndex(data: NflData): GameIndex {
     playersByLastName: new Map(),
     teamsByName: new Map(),
     collegesByName: new Map(),
+    suggestions: buildSuggestionIndex(data),
   }
 
   data.players.forEach((player, id) => {

@@ -111,6 +111,25 @@ export function Game({ index, start, onPlayAgain }: Props) {
         </form>
       )}
 
+      {state.status === 'playing' && state.suggestions.length > 0 && (
+        <section className="did-you-mean" aria-live="polite">
+          <span>
+            We don’t know “{state.suggestedFor}”. Did you mean
+          </span>
+          {state.suggestions.map((name, i) => (
+            <span key={name}>
+              <button
+                className="suggestion"
+                onClick={() => dispatch({ type: 'answer', text: name, now: Date.now() })}
+              >
+                {name}
+              </button>
+              {i < state.suggestions.length - 1 ? (i === state.suggestions.length - 2 ? ' or ' : ', ') : '?'}
+            </span>
+          ))}
+        </section>
+      )}
+
       {state.status === 'picking' && (
         <section className="panel picker" aria-live="polite">
           <span className="label">Which one did you mean? (clock paused)</span>

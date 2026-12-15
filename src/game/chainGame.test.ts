@@ -61,9 +61,48 @@ describe('chain game', () => {
     expect(score(state)).toBe(1)
   })
 
-  it('ends on an unknown name', () => {
+  it('ends on an unknown name with nothing close to it', () => {
     const state = play(node('college', 'LSU'), ['Zzyzx'])
     expect(state.end?.reason).toBe('unknown')
+  })
+
+  describe('did you mean', () => {
+    it('keeps playing and suggests a name for a typo', () => {
+      const state = play(node('college', 'LSU'), ['jamar chase'])
+      expect(state.status).toBe('playing')
+      expect(state.suggestions).toEqual(["Ja'Marr Chase"])
+      expect(state.suggestedFor).toBe('jamar chase')
+      expect(score(state)).toBe(0)
+    })
+
+    it('does not pause the clock', () => {
+      const state = step(newGame(node('college', 'LSU'), 0), { type: 'answer', text: 'jamar chase', now: 5 * SEC })
+      expect(timeLeft(state, 5 * SEC)).toBe(15 * SEC)
+      expect(step(state, { type: 'tick', now: LIMIT }).end?.reason).toBe('timeout')
+    })
+
+    it('accepts the suggestion when submitted, and clears it', () => {
+      const state = play(node('college', 'LSU'), ['jamar chase', "Ja'Marr Chase"])
+      expect(currentNode(state)).toEqual(node('player', "Ja'Marr Chase"))
+      expect(state.suggestions).toEqual([])
+    })
+
+    it('still checks the link: a suggested name that is not linked ends the run', () => {
+      // Tom Brady is a real player, so he is suggested, but he didn't go to LSU.
+      const state = play(node('college', 'LSU'), ['tom bradey', 'Tom Brady'])
+      expect(state.end?.reason).toBe('no-link')
+    })
+
+    it('clears suggestions on the next answer', () => {
+      const state = play(node('college', 'LSU'), ['jamar chase', 'Chase'])
+      expect(state.suggestions).toEqual([])
+      expect(score(state)).toBe(1)
+    })
+
+    it('lets the player keep retyping while time remains', () => {
+      const state = play(node('college', 'LSU'), ['jamar chase', 'jamarr chace', 'Chase'])
+      expect(score(state)).toBe(1)
+    })
   })
 
   it('ends on a link of the wrong kind', () => {

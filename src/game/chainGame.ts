@@ -1,10 +1,13 @@
 import { resolveAnswer, type GameIndex, type InvalidReason } from './answer.ts'
-import { nodeKey, type Node } from './graph.ts'
+import { nextKinds, nodeKey, type Node } from './graph.ts'
+import { suggestNames } from './suggest.ts'
 
 // The Daily Chain rules as a pure state machine (no React, no real clock):
 // time comes in as `now` on every action so it can be tested.
 //   - Each link has LINK_SECONDS to answer.
 //   - A wrong answer, a repeat or a timeout ends the run.
+//   - An unknown name that is close to a real one ("aron rodgers") doesn't end
+//     the run: the player sees "did you mean …?" and the clock keeps running.
 //   - An ambiguous answer pauses the clock until the player picks an option.
 //   - Score = number of links added after the starting link.
 
@@ -30,6 +33,10 @@ export interface GameState {
   pausedMs: number | null
   /** Options to pick from while status is 'picking'. */
   options: Node[]
+  /** "Did you mean …?" names for the last answer, which wasn't recognized. */
+  suggestions: string[]
+  /** The unrecognized text the suggestions are for. */
+  suggestedFor: string
   /** Set once status is 'over'. */
   end: GameEnd | null
 }
@@ -40,7 +47,7 @@ export type GameAction =
   | { type: 'tick'; now: number }
 
 export function newGame(start: Node, now: number): GameState {
-  return { status: 'playing', chain: [start], deadline: now + LINK_SECONDS * 1000, pausedMs: null, options: [], end: null }
+  return { status: 'playing', chain: [start], deadline: now + LINK_SECONDS * 1000, pausedMs: null, options: [], suggestions: [], suggestedFor: '', end: null }
 }
 
 export function currentNode(state: GameState): Node {
@@ -69,12 +76,14 @@ function addLink(state: GameState, node: Node, now: number): GameState {
     deadline: now + LINK_SECONDS * 1000,
     pausedMs: null,
     options: [],
+    suggestions: [],
+    suggestedFor: '',
     end: null,
   }
 }
 
 function endGame(state: GameState, end: GameEnd): GameState {
-  return { ...state, status: 'over', options: [], end }
+  return { ...state, status: 'over', options: [], suggestions: [], suggestedFor: '', end }
 }
 
 export function gameStep(index: GameIndex, state: GameState, action: GameAction): GameState {
@@ -95,9 +104,13 @@ export function gameStep(index: GameIndex, state: GameState, action: GameAction)
       if (result.status === 'valid') return addLink(state, result.node, action.now)
       if (result.status === 'ambiguous') {
         // Pause the clock until the player picks (a pick is a new link, so it gets fresh time).
-        return { ...state, status: 'picking', options: result.options, pausedMs: state.deadline - action.now }
+        return { ...state, status: 'picking', options: result.options, pausedMs: state.deadline - action.now, suggestions: [], suggestedFor: '' }
       }
       if (result.reason === 'empty') return state // ignore empty submissions
+      if (result.reason === 'unknown') {
+        const suggestions = suggestNames(index.suggestions, nextKinds(currentNode(state).kind), action.text)
+        if (suggestions.length > 0) return { ...state, suggestions, suggestedFor: action.text.trim() }
+      }
       return endGame(state, { reason: result.reason, input: action.text, matches: result.matches })
     }
 

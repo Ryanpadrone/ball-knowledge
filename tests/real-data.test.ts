@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 import type { NflData } from '../src/data/types.ts'
 import { buildIndex, findNode, resolveAnswer, type AnswerResult } from '../src/game/answer.ts'
 import { nodeKey, nodeLabel, type Kind, type Node } from '../src/game/graph.ts'
+import { suggestNames } from '../src/game/suggest.ts'
 
 const DATA_FILE = path.join(import.meta.dirname, '..', 'public', 'data', 'nfl.json')
 const hasData = fs.existsSync(DATA_FILE)
@@ -94,6 +95,25 @@ describe.skipIf(!hasData)('real data', () => {
     data.playerNumbers.forEach((numbers, p) => {
       for (const n of numbers) expect(data.numberPlayers[n]).toContain(p)
     })
+  })
+
+  it('suggests the right name for common typos', () => {
+    const players = (text: string) => suggestNames(index.suggestions, ['player'], text)
+    const others = (text: string) => suggestNames(index.suggestions, ['team', 'college', 'number'], text)
+    expect(players('aron rodgers')).toEqual(['Aaron Rodgers'])
+    expect(players('jamar chase')).toEqual(["Ja'Marr Chase"])
+    expect(players('patrick mahommes')).toEqual(['Patrick Mahomes'])
+    expect(players('travis kelsey')).toEqual(['Travis Kelce'])
+    expect(players('brett farve')).toEqual(['Brett Favre'])
+    expect(players('odell beckam')).toEqual(['Odell Beckham Jr.'])
+    expect(others('pakers')).toEqual(['Packers'])
+    expect(others('michgan')).toEqual(['Michigan'])
+  })
+
+  it('suggests quickly', () => {
+    const start = performance.now()
+    for (let i = 0; i < 10; i++) suggestNames(index.suggestions, ['player'], 'patrick mahommes')
+    expect((performance.now() - start) / 10).toBeLessThan(100)
   })
 
   it('validates answers quickly', () => {
