@@ -23,10 +23,17 @@ const KIND_LABEL: Record<Kind, string> = {
 interface Props {
   index: GameIndex
   start: Node
+  /** Shown above the starting link, e.g. "Daily #12" or "Practice". */
+  title: string
+  /** Called with the new state after every change (used to save the daily). */
+  onChange?: (state: GameState) => void
+  /** A line under the score when the run is over. */
+  endNote?: string
+  playAgainLabel: string
   onPlayAgain: () => void
 }
 
-export function Game({ index, start, onPlayAgain }: Props) {
+export function Game({ index, start, title, onChange, endNote, playAgainLabel, onPlayAgain }: Props) {
   const { data } = index
   const [state, dispatch] = useReducer(
     (s: GameState, a: Parameters<typeof gameStep>[2]) => gameStep(index, s, a),
@@ -47,6 +54,12 @@ export function Game({ index, start, onPlayAgain }: Props) {
     }, 100)
     return () => clearInterval(id)
   }, [state.status])
+
+  // Report every new link and the end of the run. Ticks don't change the state
+  // object unless something happened, so this doesn't fire 10 times a second.
+  useEffect(() => {
+    onChange?.(state)
+  }, [state.chain.length, state.status]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep the cursor in the answer box while playing.
   useEffect(() => {
@@ -78,9 +91,13 @@ export function Game({ index, start, onPlayAgain }: Props) {
   return (
     <main className="game">
       <section className="panel current-link">
-        <span className="label">{state.chain.length === 1 ? 'Starting link' : 'Current link'}</span>
+        <span className="label">
+          {title} · {state.chain.length === 1 ? 'Starting link' : 'Current link'}
+        </span>
         <span className="link-value">{nodeLabel(data, current)}</span>
-        <span className="link-kind">{KIND_LABEL[current.kind]}</span>
+        <span className="link-kind">
+          {current.kind === 'player' ? nodeDetail(data, current) : KIND_LABEL[current.kind]}
+        </span>
         {state.status !== 'over' && <p className="prompt">{promptFor(current.kind)}</p>}
       </section>
 
@@ -156,9 +173,10 @@ export function Game({ index, start, onPlayAgain }: Props) {
           <p className="final-score">
             Score: <strong>{score(state)}</strong> {score(state) === 1 ? 'link' : 'links'}
           </p>
+          {endNote && <p className="end-note">{endNote}</p>}
           <Suggestions index={index} state={state} />
           <button className="play-again" onClick={onPlayAgain} autoFocus>
-            Play again
+            {playAgainLabel}
           </button>
         </section>
       )}

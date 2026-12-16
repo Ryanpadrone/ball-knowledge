@@ -475,3 +475,93 @@
     opacity: 1;
   }
 }
+
+/* ---- Daily Chain ---- */
+.home-link:disabled {
+  cursor: default;
+}
+
+.daily-date {
+  margin: 0 0 18px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.practice-link {
+  display: block;
+  margin: 14px auto 0;
+  padding: 4px;
+  font: inherit;
+  font-size: 0.9rem;
+  color: #fff;
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  opacity: 0.85;
+  cursor: pointer;
+}
+.practice-link:hover:not(:disabled) {
+  opacity: 1;
+}
+.practice-link:disabled {
+  visibility: hidden;
+}
+
+.today-result {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 18px 20px 22px;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.22);
+}
+.today-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.today-score {
+  margin: 4px 0 12px;
+  font-size: 1.1rem;
+}
+.today-score strong {
+  font-size: 2rem;
+}
+.today-ended {
+  opacity: 0.85;
+}
+.today-chain {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.today-chain li {
+  padding: 4px 10px;
+  border-radius: 8px;
+  color: #1b1b1b;
+  background: #fff;
+  font-size: 0.9rem;
+}
+.today-next {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+.end-note {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.hero-pitch + .daily-date {
+  margin-top: 22px;
+}
