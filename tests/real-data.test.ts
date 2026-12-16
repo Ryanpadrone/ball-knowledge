@@ -7,7 +7,8 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { NflData } from '../src/data/types.ts'
 import { buildIndex, findNode, resolveAnswer, type AnswerResult } from '../src/game/answer.ts'
-import { nodeKey, nodeLabel, type Kind, type Node } from '../src/game/graph.ts'
+import { dailyStart, DAILY_POOL, resolvePool } from '../src/game/daily.ts'
+import { linkedNodes, nodeDetail, nodeKey, nodeLabel, type Kind, type Node } from '../src/game/graph.ts'
 import { suggestNames } from '../src/game/suggest.ts'
 
 const DATA_FILE = path.join(import.meta.dirname, '..', 'public', 'data', 'nfl.json')
@@ -121,5 +122,41 @@ describe.skipIf(!hasData)('real data', () => {
     const start = performance.now()
     for (let i = 0; i < 1000; i++) resolveAnswer(index, current, 'Allen', new Set())
     expect(performance.now() - start).toBeLessThan(500)
+  })
+
+  describe('daily chain', () => {
+    it('finds every pool entry in the data', () => {
+      const missing = DAILY_POOL.filter(([kind, name]) =>
+        kind === 'player' ? !data.players.some((p) => p.name === name) : !findNode(index, kind, name),
+      )
+      expect(missing).toEqual([])
+      expect(resolvePool(index)).toHaveLength(DAILY_POOL.length)
+    })
+
+    it('picks the famous player when a name is shared', () => {
+      const pool = resolvePool(index)
+      const detail = (name: string) =>
+        nodeDetail(data, pool.find((n) => n.kind === 'player' && data.players[n.id].name === name)!)
+      expect(detail('Steve Smith')).toBe('WR · 2001–2016')
+      expect(detail('Steve Young')).toMatch(/^QB/)
+      expect(detail('Jim Kelly')).toMatch(/^QB/)
+      expect(detail('Cam Newton')).toMatch(/^QB/)
+      expect(detail('Justin Jefferson')).toMatch(/^WR/)
+      expect(detail('Lamar Jackson')).toMatch(/^QB/)
+      expect(detail('Reggie White')).toMatch(/^DL/)
+    })
+
+    it('gives every start plenty of answers', () => {
+      for (const start of resolvePool(index)) {
+        expect(linkedNodes(data, start, new Set([nodeKey(start)])).length, nodeLabel(data, start)).toBeGreaterThanOrEqual(3)
+      }
+    })
+
+    // The schedule is fixed: everyone, everywhere, gets these. Adding or removing
+    // pool entries reshuffles every day, so this test fails on purpose then.
+    it('keeps the published schedule', () => {
+      const firstWeek = [1, 2, 3, 4, 5, 6, 7].map((d) => nodeLabel(data, dailyStart(index, d)))
+      expect(firstWeek).toEqual(['Dan Marino', 'Philadelphia Eagles', '#21', 'Pittsburgh Steelers', 'Warren Sapp', 'Alabama', 'Maryland'])
+    })
   })
 })
