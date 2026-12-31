@@ -1,16 +1,16 @@
 import { useEffect, useReducer, useRef, useState, type FormEvent } from 'react'
 import type { GameIndex } from '../game/answer.ts'
+import { currentNode, LINK_SECONDS, score, usedKeys, type GameEnd, type GameState } from '../game/chainGame.ts'
 import {
-  currentNode,
-  gameStep,
-  LINK_SECONDS,
-  newGame,
-  score,
-  timeLeft,
-  usedKeys,
-  type GameEnd,
-  type GameState,
-} from '../game/chainGame.ts'
+  canAnswer,
+  clockMs,
+  clockRunning,
+  isOver,
+  newPlay,
+  playStep,
+  type PlayAction,
+  type PlayState,
+} from '../game/phases.ts'
 import { nextKinds, nodeDetail, nodeKey, nodeLabel, possibleAnswers, type Kind, type Node } from '../game/graph.ts'
 
 const KIND_LABEL: Record<Kind, string> = {
@@ -35,25 +35,34 @@ interface Props {
 
 export function Game({ index, start, title, onChange, endNote, playAgainLabel, onPlayAgain }: Props) {
   const { data } = index
-  const [state, dispatch] = useReducer(
-    (s: GameState, a: Parameters<typeof gameStep>[2]) => gameStep(index, s, a),
+  const [play, dispatch] = useReducer(
+    (s: PlayState, a: PlayAction) => playStep(index, s, a),
     start,
-    (s) => newGame(s, Date.now()),
+    (s) => newPlay(s, Date.now()),
   )
+  const state = play.game
+  const { phase, animation } = play
   const [text, setText] = useState('')
   const [now, setNow] = useState(() => Date.now())
   const inputRef = useRef<HTMLInputElement>(null)
 
-  // Clock: re-render 10 times a second and let the game check for a timeout.
+  // Clock: re-render 10 times a second and let the game check for a timeout
+  // (and for animations that overran their safety limit).
   useEffect(() => {
-    if (state.status === 'over') return
+    if (phase === 'results') return
     const id = setInterval(() => {
       const t = Date.now()
       setNow(t)
       dispatch({ type: 'tick', now: t })
     }, 100)
     return () => clearInterval(id)
-  }, [state.status])
+  }, [phase])
+
+  // Animations: none are drawn yet (see the redesign issues), so each one
+  // reports itself finished right away. Real animations will report when done.
+  useEffect(() => {
+    if (animation) dispatch({ type: 'animationDone', id: animation.id, now: Date.now() })
+  }, [animation])
 
   // Report every new link and the end of the run. Ticks don't change the state
   // object unless something happened, so this doesn't fire 10 times a second.
@@ -63,28 +72,31 @@ export function Game({ index, start, title, onChange, endNote, playAgainLabel, o
 
   // Keep the cursor in the answer box while playing.
   useEffect(() => {
-    if (state.status === 'playing') inputRef.current?.focus()
-  }, [state.status, state.chain.length])
+    if (phase === 'answering') inputRef.current?.focus()
+  }, [phase, state.chain.length])
 
   // While picking, number keys 1–9 choose an option.
   useEffect(() => {
-    if (state.status !== 'picking') return
+    if (phase !== 'picking') return
     const onKey = (e: KeyboardEvent) => {
       const option = state.options[Number(e.key) - 1]
       if (option) dispatch({ type: 'pick', node: option, now: Date.now() })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [state.status, state.options])
+  }, [phase, state.options])
 
   function submit(e: FormEvent) {
     e.preventDefault()
+    // During an animation the typed text is kept for when the input is ready.
+    if (!canAnswer(play)) return
     dispatch({ type: 'answer', text, now: Date.now() })
     setText('')
   }
 
   const current = currentNode(state)
-  const msLeft = timeLeft(state, now)
+  const msLeft = clockMs(play, now)
+  const over = isOver(play)
   const secondsLeft = Math.ceil(msLeft / 1000)
   const fraction = msLeft / (LINK_SECONDS * 1000)
 
@@ -98,19 +110,19 @@ export function Game({ index, start, title, onChange, endNote, playAgainLabel, o
         <span className="link-kind">
           {current.kind === 'player' ? nodeDetail(data, current) : KIND_LABEL[current.kind]}
         </span>
-        {state.status !== 'over' && <p className="prompt">{promptFor(current.kind)}</p>}
+        {!over && <p className="prompt">{promptFor(current.kind)}</p>}
       </section>
 
-      {state.status !== 'over' && (
+      {!over && (
         <div className="timer" aria-label={`${secondsLeft} seconds left`}>
           <div
-            className={`timer-bar${secondsLeft <= 5 ? ' urgent' : ''}${state.status === 'picking' ? ' paused' : ''}`}
+            className={`timer-bar${secondsLeft <= 5 ? ' urgent' : ''}${clockRunning(play) ? '' : ' paused'}`}
             style={{ width: `${fraction * 100}%` }}
           />
         </div>
       )}
 
-      {state.status === 'playing' && (
+      {(phase === 'intro' || phase === 'answering' || phase === 'gaining') && (
         <form className="answer" onSubmit={submit}>
           <input
             ref={inputRef}
@@ -124,11 +136,13 @@ export function Game({ index, start, title, onChange, endNote, playAgainLabel, o
             autoCapitalize="off"
             spellCheck={false}
           />
-          <button type="submit">Submit</button>
+          <button type="submit" disabled={!canAnswer(play)}>
+            Submit
+          </button>
         </form>
       )}
 
-      {state.status === 'playing' && state.suggestions.length > 0 && (
+      {phase === 'answering' && state.suggestions.length > 0 && (
         <section className="did-you-mean" aria-live="polite">
           <span>
             We don’t know “{state.suggestedFor}”. Did you mean
@@ -147,7 +161,7 @@ export function Game({ index, start, title, onChange, endNote, playAgainLabel, o
         </section>
       )}
 
-      {state.status === 'picking' && (
+      {phase === 'picking' && (
         <section className="panel picker" aria-live="polite">
           <span className="label">Which one did you mean? (clock paused)</span>
           <div className="options">
@@ -166,7 +180,7 @@ export function Game({ index, start, title, onChange, endNote, playAgainLabel, o
         </section>
       )}
 
-      {state.status === 'over' && state.end && (
+      {phase === 'results' && state.end && (
         <section className="panel game-over" aria-live="assertive">
           <span className="label">Game over</span>
           <p className="end-reason">{endMessage(index, state, state.end)}</p>
@@ -182,7 +196,7 @@ export function Game({ index, start, title, onChange, endNote, playAgainLabel, o
       )}
 
       <div className="status">
-        <span>{state.status === 'over' ? '—' : `${secondsLeft}s`}</span>
+        <span>{over ? '—' : `${secondsLeft}s`}</span>
         <span>Score: {score(state)}</span>
       </div>
 
