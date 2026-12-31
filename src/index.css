@@ -1,3 +1,11 @@
+/* Retro pixel font for the scoreboard and field UI. SIL Open Font License:
+   see public/fonts/PressStart2P-OFL.txt. Self-hosted, no outside requests. */
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('/fonts/PressStart2P-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+
 :root {
   --bg: #f6f7f4;
   --surface: #ffffff;
@@ -7,6 +15,7 @@
   --accent: #2f7d32;
   --danger: #c62828;
   --warning: #e0a100;
+  --font-pixel: 'Press Start 2P', ui-monospace, monospace;
 
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;

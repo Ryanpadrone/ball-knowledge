@@ -565,3 +565,47 @@
 .hero-pitch + .daily-date {
   margin-top: 22px;
 }
+
+/* ---- Pixel field ---- */
+.field-stage {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0d0d14;
+  image-rendering: pixelated;
+  border-radius: 6px;
+}
+
+/* Dev-only field test page (/?field). */
+.field-dev {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.field-dev-title {
+  margin: 0 0 12px;
+  font-family: var(--font-pixel);
+  font-size: 1rem;
+}
+.field-dev-readout {
+  margin: 10px 0;
+  font-family: var(--font-pixel);
+  font-size: 0.6rem;
+  line-height: 1.8;
+}
+.field-dev-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.field-dev-controls label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.85rem;
+}
+.field-dev-help {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
