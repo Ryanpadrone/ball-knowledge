@@ -1,4 +1,5 @@
 import { resolveAnswer, type GameIndex, type InvalidReason } from './answer.ts'
+import { GAME_CONFIG } from './config.ts'
 import { nextKinds, nodeKey, type Node } from './graph.ts'
 import { suggestNames } from './suggest.ts'
 
@@ -11,7 +12,7 @@ import { suggestNames } from './suggest.ts'
 //   - An ambiguous answer pauses the clock until the player picks an option.
 //   - Score = number of links added after the starting link.
 
-export const LINK_SECONDS = 20
+export const LINK_SECONDS = GAME_CONFIG.linkSeconds
 
 export type EndReason = 'timeout' | Exclude<InvalidReason, 'empty'>
 
@@ -67,6 +68,12 @@ export function timeLeft(state: GameState, now: number): number {
   if (state.status === 'over') return 0
   if (state.pausedMs !== null) return state.pausedMs
   return Math.max(0, state.deadline - now)
+}
+
+/** Give the current link a full clock starting at `now` (used after animations). */
+export function restartClock(state: GameState, now: number): GameState {
+  if (state.status !== 'playing') return state
+  return { ...state, deadline: now + LINK_SECONDS * 1000, pausedMs: null }
 }
 
 function addLink(state: GameState, node: Node, now: number): GameState {
